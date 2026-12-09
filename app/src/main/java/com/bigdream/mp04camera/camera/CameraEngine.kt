@@ -110,11 +110,13 @@ class CameraEngine(context: Context) {
         _zoom.value = clamped
     }
 
-    fun startRecording(): Boolean =
+    /** Returns null when recording started, otherwise a short reason. */
+    fun startRecording(): String? =
         videoRecorder.start(settings.resolution, settings.quality, settings.audio)
 
-    fun stopRecording(onResult: (Boolean) -> Unit) {
-        videoRecorder.stop { saved -> mainExecutor.execute { onResult(saved) } }
+    /** [onResult] runs on the main thread with null when the video was saved, otherwise a reason. */
+    fun stopRecording(onResult: (String?) -> Unit) {
+        videoRecorder.stop { error -> mainExecutor.execute { onResult(error) } }
     }
 
     /** Encodes and saves off the main thread; [onResult] runs on the main thread. */
@@ -175,13 +177,14 @@ class CameraEngine(context: Context) {
 
     private fun process(image: ImageProxy) {
         image.use {
+            val s = settings
+            val interval = if (s.kartel) KARTEL_FRAME_INTERVAL_NANOS else FRAME_INTERVAL_NANOS
             val now = System.nanoTime()
-            if (now - lastFrameNanos < FRAME_INTERVAL_NANOS) return
+            if (now - lastFrameNanos < interval) return
             lastFrameNanos = now
 
-            val s = settings
             val scaled = it.toTargetSize(s.resolution, _frontFacing.value)
-            val filtered = filter.apply(scaled, s.quality)
+            val filtered = filter.apply(scaled, s.quality, s.kartel)
             scaled.recycle()
 
             _frame.value = filtered
@@ -202,7 +205,7 @@ class CameraEngine(context: Context) {
             postScale(target.width / srcWidth.toFloat(), target.height / srcHeight.toFloat())
         }
         val result = Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, matrix, true)
-        raw.recycle()
+        if (result !== raw) raw.recycle()
         return result
     }
 
@@ -211,5 +214,6 @@ class CameraEngine(context: Context) {
         const val ANALYSIS_HEIGHT = 960
         const val MAX_ZOOM = 8f
         const val FRAME_INTERVAL_NANOS = 60_000_000L
+        const val KARTEL_FRAME_INTERVAL_NANOS = 140_000_000L
     }
 }

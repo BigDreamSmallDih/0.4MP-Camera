@@ -126,6 +126,16 @@ val TorchIcon: DrawScope.(Color) -> Unit = { color ->
     drawPath(bolt, color)
 }
 
+val PixelIcon: DrawScope.(Color) -> Unit = { color ->
+    val cell = size.minDimension * 0.15f
+    val origin = Offset(center.x - cell * 1.5f, center.y - cell * 1.5f)
+    for (gy in 0 until 3) for (gx in 0 until 3) {
+        if ((gx + gy) % 2 == 0) {
+            drawRect(color, Offset(origin.x + gx * cell, origin.y + gy * cell), Size(cell, cell))
+        }
+    }
+}
+
 val FlipIcon: DrawScope.(Color) -> Unit = { color ->
     val r = size.minDimension * 0.24f
     val stroke = size.minDimension * 0.07f

@@ -16,6 +16,8 @@ Kamera Android yang meniru foto dan video ponsel era 2000-an, terinspirasi 0.3MP
 
 - Mode Photo dan Video di kamera. Video memakai frame terfilter yang sama dan bisa memakai audio Mic Proklamasi
 - Zoom dengan cubit, ketuk dua kali untuk ganti kamera depan dan belakang, tombol senter
+- Grafik Kartel: mode yang sengaja dibuat super jelek (mozaik balok, warna 5 tingkat dengan dither, grain tebal, bayangan sisa gerakan, noda blok, titik mati, sekitar 7 fps). Nyalakan dari tombol piksel di pojok kanan atas atau dari Options
+- Video 120x160 diperbesar 2x tanpa penghalusan sebelum di-encode, karena banyak encoder H.264 menolak ukuran sekecil itu
 - Transisi layar yang halus, gelembung Aero, tombol kaca, dan ikon aplikasi baru
 
 ## Build

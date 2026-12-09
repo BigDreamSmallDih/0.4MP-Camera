@@ -33,7 +33,13 @@ data class CaptureSettings(
     val resolution: ImageResolution = ImageResolution.VGA,
     val quality: ImageQuality = ImageQuality.BASIC,
     val audio: AudioMode = AudioMode.MIC,
+    val kartel: Boolean = false,
 )
+
+private const val MIN_ENCODE_WIDTH = 240
+
+/** Integer enlargement that brings tiny frames up to a size every H.264 encoder accepts. */
+fun encodeScale(resolution: ImageResolution): Int = maxOf(1, MIN_ENCODE_WIDTH / resolution.width)
 
 fun videoBitrate(resolution: ImageResolution, quality: ImageQuality): Int =
     (resolution.width * resolution.height * VIDEO_FPS * quality.videoBitsPerPixel)

@@ -26,4 +26,11 @@ class CaptureSettingsTest {
     fun tinyFramesStillGetUsableBitrate() {
         assertEquals(150_000, videoBitrate(ImageResolution.QQVGA, ImageQuality.NORMAL))
     }
+
+    @Test
+    fun onlyTheSmallestResolutionIsEnlargedForEncoding() {
+        assertEquals(1, encodeScale(ImageResolution.VGA))
+        assertEquals(1, encodeScale(ImageResolution.QVGA))
+        assertEquals(2, encodeScale(ImageResolution.QQVGA))
+    }
 }

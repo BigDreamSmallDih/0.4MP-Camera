@@ -112,13 +112,15 @@ fun CameraScreen(onGallery: () -> Unit, onRecorder: () -> Unit, onExit: () -> Un
 
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
 
+    fun toastLong(text: String) = Toast.makeText(context, text, Toast.LENGTH_LONG).show()
+
     fun update(new: CaptureSettings) {
         settings = new
         engine.settings = new
     }
 
-    fun finishRecording() = engine.stopRecording { saved ->
-        toast(if (saved) "Video saved" else "Recording failed")
+    fun finishRecording() = engine.stopRecording { error ->
+        if (error == null) toast("Video saved") else toastLong("Recording failed: $error")
     }
 
     DisposableEffect(lifecycleOwner) {
@@ -172,7 +174,7 @@ fun CameraScreen(onGallery: () -> Unit, onRecorder: () -> Unit, onExit: () -> Un
     }
 
     fun beginRecording() {
-        if (!engine.startRecording()) toast("Cannot start recording")
+        engine.startRecording()?.let { toastLong("Cannot start recording: $it") }
     }
 
     val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -251,7 +253,10 @@ fun CameraScreen(onGallery: () -> Unit, onRecorder: () -> Unit, onExit: () -> Un
                         if (isRecording) {
                             RecPill(elapsed)
                         } else {
-                            GlassChip("${settings.resolution.label}  ${settings.quality.label}")
+                            GlassChip(
+                                "${settings.resolution.label}  ${settings.quality.label}" +
+                                    if (settings.kartel) "  KARTEL" else "",
+                            )
                         }
                     }
                 }
@@ -260,6 +265,13 @@ fun CameraScreen(onGallery: () -> Unit, onRecorder: () -> Unit, onExit: () -> Un
                     Modifier.align(Alignment.TopEnd).padding(10.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    GlassButton(
+                        onClick = { update(settings.copy(kartel = !settings.kartel)) },
+                        active = settings.kartel,
+                        activeTop = Color(0xFFFF9A5A),
+                        activeBottom = Color(0xFFD13A1E),
+                        icon = PixelIcon,
+                    )
                     GlassButton(
                         onClick = { engine.toggleTorch() },
                         active = torch,
@@ -478,6 +490,9 @@ private fun OptionsSheet(
             ImageQuality.entries.forEach {
                 SelectableRow(it.label, it == settings.quality) { onChange(settings.copy(quality = it)) }
             }
+            SectionHeader("Graphics")
+            SelectableRow("Standard", !settings.kartel) { onChange(settings.copy(kartel = false)) }
+            SelectableRow("Kartel (super ugly)", settings.kartel) { onChange(settings.copy(kartel = true)) }
             SectionHeader("Video audio")
             AudioMode.entries.forEach {
                 SelectableRow(it.label, it == settings.audio) { onChange(settings.copy(audio = it)) }
