@@ -7,20 +7,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.Alignment
 import androidx.core.content.ContextCompat
-import com.bigdream.mp04camera.ui.Aero
-import com.bigdream.mp04camera.ui.AeroScreen
-import com.bigdream.mp04camera.ui.CameraScreen
+import com.bigdream.mp04camera.ui.App
 
 class MainActivity : ComponentActivity() {
 
@@ -41,15 +34,7 @@ class MainActivity : ComponentActivity() {
                 if (!granted) request.launch(Manifest.permission.CAMERA)
             }
 
-            if (granted) {
-                CameraScreen(onExit = ::finish)
-            } else {
-                AeroScreen {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        BasicText("Camera permission is required.", style = Aero.Body)
-                    }
-                }
-            }
+            App(cameraGranted = granted, onExit = ::finish)
         }
     }
 }

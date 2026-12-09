@@ -101,3 +101,15 @@ fun SectionHeader(title: String) {
             .padding(horizontal = 16.dp, vertical = 6.dp),
     )
 }
+
+@Composable
+fun MenuRow(label: String, onClick: () -> Unit) {
+    BasicText(
+        label,
+        style = Aero.Body,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+    )
+}

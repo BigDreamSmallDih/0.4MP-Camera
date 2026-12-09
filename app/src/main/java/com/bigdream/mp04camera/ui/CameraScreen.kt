@@ -2,6 +2,7 @@ package com.bigdream.mp04camera.ui
 
 import android.widget.Toast
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,14 +25,13 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.background
 import com.bigdream.mp04camera.camera.CameraEngine
 import com.bigdream.mp04camera.camera.CaptureSettings
 import com.bigdream.mp04camera.camera.ImageQuality
 import com.bigdream.mp04camera.camera.ImageResolution
 
 @Composable
-fun CameraScreen(onExit: () -> Unit) {
+fun CameraScreen(onGallery: () -> Unit, onRecorder: () -> Unit, onExit: () -> Unit) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val engine = remember { CameraEngine(context) }
@@ -56,12 +56,11 @@ fun CameraScreen(onExit: () -> Unit) {
             StatusBar()
             Box(Modifier.weight(1f).fillMaxSize().background(Color.Black)) {
                 if (showOptions) {
-                    OptionsPanel(settings, ::update)
+                    OptionsPanel(settings, ::update, onRecorder, onExit)
                 } else {
-                    val shot = frame
-                    if (shot != null) {
+                    frame?.let {
                         Image(
-                            bitmap = shot.asImageBitmap(),
+                            bitmap = it.asImageBitmap(),
                             contentDescription = null,
                             contentScale = ContentScale.Fit,
                             filterQuality = FilterQuality.None,
@@ -82,13 +81,13 @@ fun CameraScreen(onExit: () -> Unit) {
                 )
             } else {
                 SoftKeyBar(
-                    left = "Options", center = "Capture", right = "Exit",
-                    onLeft = { showOptions = true },
+                    left = "Gallery", center = "Capture", right = "Options",
+                    onLeft = onGallery,
                     onCenter = {
                         val ok = engine.capture()
                         Toast.makeText(context, if (ok) "Image saved" else "Save failed", Toast.LENGTH_SHORT).show()
                     },
-                    onRight = onExit,
+                    onRight = { showOptions = true },
                 )
             }
         }
@@ -96,7 +95,12 @@ fun CameraScreen(onExit: () -> Unit) {
 }
 
 @Composable
-private fun OptionsPanel(settings: CaptureSettings, onChange: (CaptureSettings) -> Unit) {
+private fun OptionsPanel(
+    settings: CaptureSettings,
+    onChange: (CaptureSettings) -> Unit,
+    onRecorder: () -> Unit,
+    onExit: () -> Unit,
+) {
     Column(Modifier.fillMaxSize().aeroBackground()) {
         SectionHeader("Image resolution")
         ImageResolution.entries.forEach {
@@ -106,5 +110,8 @@ private fun OptionsPanel(settings: CaptureSettings, onChange: (CaptureSettings) 
         ImageQuality.entries.forEach {
             SelectableRow(it.label, it == settings.quality) { onChange(settings.copy(quality = it)) }
         }
+        SectionHeader("More")
+        MenuRow("Screen recorder", onRecorder)
+        MenuRow("Exit", onExit)
     }
 }

@@ -11,6 +11,7 @@ import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
+import com.bigdream.mp04camera.media.MediaSaver
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.util.concurrent.Executors
@@ -29,13 +30,15 @@ class CameraEngine(private val context: Context) {
     var settings: CaptureSettings = CaptureSettings()
 
     private var lastFrameNanos = 0L
+    private var provider: ProcessCameraProvider? = null
+    private var analysis: ImageAnalysis? = null
 
     fun start(owner: LifecycleOwner, onError: (Throwable) -> Unit) {
         val future = ProcessCameraProvider.getInstance(context)
         future.addListener({
             try {
-                val provider = future.get()
-                val analysis = ImageAnalysis.Builder()
+                val cameraProvider = future.get()
+                val useCase = ImageAnalysis.Builder()
                     .setResolutionSelector(
                         ResolutionSelector.Builder()
                             .setResolutionStrategy(ResolutionStrategy.HIGHEST_AVAILABLE_STRATEGY)
@@ -44,10 +47,12 @@ class CameraEngine(private val context: Context) {
                     .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
                     .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                     .build()
-                analysis.setAnalyzer(executor, ::process)
+                useCase.setAnalyzer(executor, ::process)
 
-                provider.unbindAll()
-                provider.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, analysis)
+                cameraProvider.unbindAll()
+                cameraProvider.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, useCase)
+                provider = cameraProvider
+                analysis = useCase
             } catch (t: Throwable) {
                 onError(t)
             }
@@ -55,12 +60,14 @@ class CameraEngine(private val context: Context) {
     }
 
     fun stop() {
+        analysis?.clearAnalyzer()
+        analysis?.let { provider?.unbind(it) }
         executor.shutdown()
     }
 
     fun capture(): Boolean {
         val shot = _frame.value ?: return false
-        return PhotoSaver.save(context, shot, settings.quality.jpeg)
+        return MediaSaver.savePhoto(context, shot, settings.quality.jpeg)
     }
 
     private fun process(image: ImageProxy) {

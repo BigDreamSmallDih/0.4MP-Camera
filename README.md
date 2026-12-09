@@ -9,12 +9,14 @@ Kamera Android yang meniru foto dan video ponsel era 2000-an, terinspirasi 0.3MP
 - Emulasi sensor lawas: artefak debayering (chroma setengah resolusi), noise pita gelap, purple fringing, hitam yang terangkat
 - Preview dan hasil simpan berasal dari frame terfilter yang sama
 - Foto disimpan di `Pictures/0.4MP Camera`
+- Loading screen beranimasi dengan logo 0.4MP
+- Gallery di dalam app untuk foto dan video, dengan viewer dan hapus
+- Perekam layar 480 px lebar, 24 fps, disimpan di `Movies/0.4MP Camera`
+- Audio perekam layar: tanpa suara, mikrofon, atau Mic Proklamasi (band-limited, clipping keras, bitcrush, desis)
 
 ## Rencana berikutnya
 
-- Perekam layar
-- Mode audio "Mic Proklamasi" (distorsi keras, clipping, sember) untuk perekam layar
-- Mode rekam video bergaya ponsel lama
+- Mode rekam video kamera bergaya ponsel lama
 
 ## Build
 
@@ -25,4 +27,4 @@ gradle wrapper --gradle-version 8.9
 ./gradlew assembleDebug
 ```
 
-Butuh JDK 17 dan Android SDK 35. Kode belum pernah dikompilasi di mesin ini, jadi build pertama bisa menemukan galat kecil.
+Butuh JDK 17 dan Android SDK 35. Android minimum 10 (API 29).
