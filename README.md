@@ -14,9 +14,9 @@ Kamera Android yang meniru foto dan video ponsel era 2000-an, terinspirasi 0.3MP
 - Perekam layar 480 px lebar, 24 fps, disimpan di `Movies/0.4MP Camera`
 - Audio perekam layar: tanpa suara, mikrofon, atau Mic Proklamasi (band-limited, clipping keras, bitcrush, desis)
 
-## Rencana berikutnya
-
-- Mode rekam video kamera bergaya ponsel lama
+- Mode Photo dan Video di kamera. Video memakai frame terfilter yang sama dan bisa memakai audio Mic Proklamasi
+- Zoom dengan cubit, ketuk dua kali untuk ganti kamera depan dan belakang, tombol senter
+- Transisi layar yang halus, gelembung Aero, tombol kaca, dan ikon aplikasi baru
 
 ## Build
 

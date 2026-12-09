@@ -20,7 +20,7 @@ class AudioCapture(private val mode: AudioMode, private val output: File) {
 
     fun start() {
         running = true
-        thread = Thread(::record, "audio-capture").also { it.start() }
+        thread = Thread({ runCatching { record() } }, "audio-capture").also { it.start() }
     }
 
     /** Blocks until the file is finalized. */

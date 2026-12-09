@@ -1,62 +1,76 @@
 package com.bigdream.mp04camera.camera
 
 import android.graphics.Bitmap
-import kotlin.math.abs
-import kotlin.random.Random
 
-/** Emulates a cheap early-2000s phone sensor on an already upright frame. */
-object OldPhoneFilter {
+/**
+ * Emulates a cheap early-2000s phone sensor on a frame that is already at its target size.
+ * Buffers are reused between calls, so use one instance from one thread.
+ */
+class OldPhoneFilter {
 
-    private const val FRINGE_THRESHOLD = 24f
-    private const val BLACK_LIFT = 12f
+    private var px = IntArray(0)
+    private var lum = IntArray(0)
+    private var out = IntArray(0)
+    private var y = FloatArray(0)
+    private var cb = FloatArray(0)
+    private var cr = FloatArray(0)
+    private var seed = 0x2F6E2B1
 
-    fun apply(
-        src: Bitmap,
-        resolution: ImageResolution,
-        quality: ImageQuality,
-        random: Random = Random.Default,
-    ): Bitmap {
-        val w = resolution.width
-        val h = resolution.height
-        val scaled = Bitmap.createScaledBitmap(src, w, h, true)
-        val px = IntArray(w * h)
-        scaled.getPixels(px, 0, w, 0, 0, w, h)
-        if (scaled !== src) scaled.recycle()
+    fun apply(src: Bitmap, quality: ImageQuality): Bitmap {
+        val w = src.width
+        val h = src.height
+        ensureCapacity(w * h)
+        src.getPixels(px, 0, w, 0, 0, w, h)
 
-        val y = FloatArray(w * h)
-        val cb = FloatArray(w * h)
-        val cr = FloatArray(w * h)
-        splitWithFringing(px, w, h, y, cb, cr)
-        subsampleChroma(cb, cr, w, h)
+        measureLuma(w, h)
+        splitWithFringing(w, h)
+        subsampleChroma(w, h)
 
-        val rowDrift = FloatArray(h) { (random.nextFloat() * 2f - 1f) * quality.bandNoise }
-        val out = IntArray(w * h)
         for (row in 0 until h) {
+            val drift = nextNoise() * quality.bandNoise
+            val base = row * w
             for (col in 0 until w) {
-                val i = row * w + col
+                val i = base + col
                 val dark = 1f - y[i] / 255f
-                val grain = (random.nextFloat() * 2f - 1f) * quality.noise * (0.4f + dark)
-                val luma = BLACK_LIFT + (y[i] + grain + rowDrift[row] * (0.5f + dark)) * 0.95f
+                val grain = nextNoise() * quality.noise * (0.4f + dark)
+                val luma = BLACK_LIFT + (y[i] + grain + drift * (0.5f + dark)) * 0.95f
                 val r = luma + cr[i]
                 val b = luma + cb[i]
                 val g = (luma - 0.299f * r - 0.114f * b) / 0.587f
                 out[i] = pack(r, g, b)
             }
         }
-        return Bitmap.createBitmap(out, w, h, Bitmap.Config.ARGB_8888)
+        val result = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        result.setPixels(out, 0, w, 0, 0, w, h)
+        return result
+    }
+
+    private fun ensureCapacity(count: Int) {
+        if (px.size >= count) return
+        px = IntArray(count)
+        lum = IntArray(count)
+        out = IntArray(count)
+        y = FloatArray(count)
+        cb = FloatArray(count)
+        cr = FloatArray(count)
+    }
+
+    private fun measureLuma(w: Int, h: Int) {
+        for (i in 0 until w * h) {
+            val c = px[i]
+            lum[i] = (77 * ((c shr 16) and 0xFF) + 150 * ((c shr 8) and 0xFF) + 29 * (c and 0xFF)) shr 8
+        }
     }
 
     // High-contrast edges bleed purple, like cheap lenses with lateral aberration.
-    private fun splitWithFringing(
-        px: IntArray, w: Int, h: Int,
-        y: FloatArray, cb: FloatArray, cr: FloatArray,
-    ) {
+    private fun splitWithFringing(w: Int, h: Int) {
         for (row in 0 until h) {
+            val base = row * w
             for (col in 0 until w) {
-                val i = row * w + col
-                val left = px[row * w + (col - 1).coerceAtLeast(0)]
-                val right = px[row * w + (col + 1).coerceAtMost(w - 1)]
-                val fringe = (abs(luma(right) - luma(left)) - FRINGE_THRESHOLD).coerceAtLeast(0f) * 0.3f
+                val i = base + col
+                val edge = Math.abs(lum[base + minOf(col + 1, w - 1)] - lum[base + maxOf(col - 1, 0)])
+                val over = edge - FRINGE_THRESHOLD
+                val fringe = if (over > 0) over * 0.3f else 0f
 
                 val c = px[i]
                 val r = ((c shr 16) and 0xFF) + fringe * 0.8f
@@ -71,38 +85,48 @@ object OldPhoneFilter {
     }
 
     // Color resolution is half of luma resolution on a Bayer sensor after demosaicing.
-    private fun subsampleChroma(cb: FloatArray, cr: FloatArray, w: Int, h: Int) {
+    private fun subsampleChroma(w: Int, h: Int) {
         for (by in 0 until h step 2) {
             for (bx in 0 until w step 2) {
                 var sumCb = 0f
                 var sumCr = 0f
                 var count = 0
                 for (dy in 0..1) for (dx in 0..1) {
-                    val yy = by + dy
-                    val xx = bx + dx
-                    if (yy < h && xx < w) {
-                        sumCb += cb[yy * w + xx]
-                        sumCr += cr[yy * w + xx]
+                    if (by + dy < h && bx + dx < w) {
+                        val i = (by + dy) * w + bx + dx
+                        sumCb += cb[i]
+                        sumCr += cr[i]
                         count++
                     }
                 }
                 for (dy in 0..1) for (dx in 0..1) {
-                    val yy = by + dy
-                    val xx = bx + dx
-                    if (yy < h && xx < w) {
-                        cb[yy * w + xx] = sumCb / count
-                        cr[yy * w + xx] = sumCr / count
+                    if (by + dy < h && bx + dx < w) {
+                        val i = (by + dy) * w + bx + dx
+                        cb[i] = sumCb / count
+                        cr[i] = sumCr / count
                     }
                 }
             }
         }
     }
 
-    private fun luma(c: Int): Float =
-        0.299f * ((c shr 16) and 0xFF) + 0.587f * ((c shr 8) and 0xFF) + 0.114f * (c and 0xFF)
+    // Xorshift is far cheaper per pixel than a library RNG and the noise only needs to look random.
+    private fun nextNoise(): Float {
+        var x = seed
+        x = x xor (x shl 13)
+        x = x xor (x ushr 17)
+        x = x xor (x shl 5)
+        seed = x
+        return (x and 0xFFFF) / 32768f - 1f
+    }
 
     private fun pack(r: Float, g: Float, b: Float): Int =
         (0xFF shl 24) or (clamp(r) shl 16) or (clamp(g) shl 8) or clamp(b)
 
     private fun clamp(v: Float): Int = v.toInt().coerceIn(0, 255)
+
+    private companion object {
+        const val FRINGE_THRESHOLD = 24
+        const val BLACK_LIFT = 12f
+    }
 }

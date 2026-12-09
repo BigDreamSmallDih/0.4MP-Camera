@@ -1,6 +1,8 @@
 package com.bigdream.mp04camera.ui
 
 import android.util.Size
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -27,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -92,13 +95,14 @@ private fun Thumbnail(item: MediaItem, onClick: () -> Unit) {
             .background(Color.Black)
             .clickable(onClick = onClick),
     ) {
+        val alpha by animateFloatAsState(if (bitmap != null) 1f else 0f, tween(260), label = "thumb")
         bitmap?.let {
             Image(
                 bitmap = it,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 filterQuality = FilterQuality.None,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().graphicsLayer { this.alpha = alpha },
             )
         }
         if (item.isVideo) {
