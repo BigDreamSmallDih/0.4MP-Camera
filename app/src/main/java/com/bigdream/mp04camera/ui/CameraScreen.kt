@@ -295,22 +295,16 @@ fun CameraScreen(onGallery: () -> Unit, onRecorder: () -> Unit, onExit: () -> Un
                         .background(Color.White),
                 )
 
-                AnimatedVisibility(
+                OptionsOverlay(
                     visible = showOptions,
-                    enter = slideInVertically(tween(320, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(240)),
-                    exit = slideOutVertically(tween(260, easing = FastOutSlowInEasing)) { it } + fadeOut(tween(200)),
-                    modifier = Modifier.fillMaxSize(),
-                ) {
-                    OptionsSheet(
-                        settings = settings,
-                        onChange = ::update,
-                        onRecorder = {
-                            showOptions = false
-                            onRecorder()
-                        },
-                        onExit = onExit,
-                    )
-                }
+                    settings = settings,
+                    onChange = ::update,
+                    onRecorder = {
+                        showOptions = false
+                        onRecorder()
+                    },
+                    onExit = onExit,
+                )
             }
             SoftKeyBar(
                 left = if (showOptions) "" else "Gallery",
@@ -439,6 +433,25 @@ private fun ModeTabs(mode: CaptureMode, enabled: Boolean, onSelect: (CaptureMode
                 }
             }
         }
+    }
+}
+
+// Kept out of the screen's Column scope, whose AnimatedVisibility overload would otherwise win.
+@Composable
+private fun OptionsOverlay(
+    visible: Boolean,
+    settings: CaptureSettings,
+    onChange: (CaptureSettings) -> Unit,
+    onRecorder: () -> Unit,
+    onExit: () -> Unit,
+) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = slideInVertically(tween(320, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(240)),
+        exit = slideOutVertically(tween(260, easing = FastOutSlowInEasing)) { it } + fadeOut(tween(200)),
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        OptionsSheet(settings, onChange, onRecorder, onExit)
     }
 }
 
