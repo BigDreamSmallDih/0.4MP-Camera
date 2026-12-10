@@ -13,7 +13,7 @@ android {
         minSdk = 29
         targetSdk = 35
         versionCode = (project.findProperty("versionCodeOverride") as String?)?.toIntOrNull() ?: 1
-        versionName = (project.findProperty("versionNameOverride") as String?) ?: "0.2.0"
+        versionName = (project.findProperty("versionNameOverride") as String?) ?: "0.3.0"
     }
 
     // One fixed key for every build, otherwise Android refuses to install an update over an older APK.

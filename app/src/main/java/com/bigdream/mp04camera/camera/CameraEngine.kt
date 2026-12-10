@@ -29,6 +29,7 @@ class CameraEngine(context: Context) {
     private val executor = Executors.newSingleThreadExecutor()
     private val mainExecutor = ContextCompat.getMainExecutor(this.context)
     private val filter = OldPhoneFilter()
+    private val stamp = DateStamp()
 
     private val _frame = MutableStateFlow<Bitmap?>(null)
     val frame: StateFlow<Bitmap?> = _frame
@@ -184,8 +185,9 @@ class CameraEngine(context: Context) {
             lastFrameNanos = now
 
             val scaled = it.toTargetSize(s.resolution, _frontFacing.value)
-            val filtered = filter.apply(scaled, s.quality, s.kartel)
+            val filtered = filter.apply(scaled, s.quality, s.kartel, s.colorStyle)
             scaled.recycle()
+            if (s.dateStamp) stamp.draw(filtered)
 
             _frame.value = filtered
             videoRecorder.push(filtered)

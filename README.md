@@ -37,13 +37,6 @@ Butuh JDK 17 dan Android SDK 35. Android minimum 10 (API 29).
 
 App mengecek rilis terbaru di GitHub setiap dibuka dan menawarkan unduhan kalau versinya lebih tinggi.
 
-Untuk menerbitkan versi baru, push tag berawalan `v`:
-
-```
-git tag v0.3.0
-git push origin v0.3.0
-```
-
-Workflow lalu membangun APK dengan versi dari tag dan membuat GitHub Release berisi APK-nya.
+Untuk menerbitkan versi baru, buka tab Actions di GitHub, pilih "Build APK", klik **Run workflow**, lalu isi kolom `release_version` (misalnya `0.3.0`). Workflow membuat tag `v0.3.0` dan GitHub Release berisi APK-nya. Cara lain: push tag berawalan `v` (`git tag v0.3.0 && git push origin v0.3.0`) dengan hasil yang sama.
 
 Semua build memakai satu keystore bersama (`app/shared-debug.keystore`, sandi `android`) supaya update bisa dipasang menimpa versi lama. Kunci ini ada di repo publik, jadi anggap ini setara kunci debug, bukan tanda tangan rilis yang aman. Kalau kelak app dipublikasikan serius, pindahkan kunci ke GitHub Secrets.

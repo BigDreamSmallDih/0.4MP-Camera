@@ -213,3 +213,36 @@ fun MenuRow(label: String, onClick: () -> Unit) {
         BasicText(">", style = Aero.Body.copy(color = Aero.Selected))
     }
 }
+
+@Composable
+fun ToggleRow(label: String, checked: Boolean, onToggle: () -> Unit) {
+    val knob by animateFloatAsState(
+        targetValue = if (checked) 1f else 0f,
+        animationSpec = spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMedium),
+        label = "knob",
+    )
+    val track by animateColorAsState(
+        targetValue = if (checked) Aero.Selected else Color(0x55000000),
+        animationSpec = tween(200),
+        label = "track",
+    )
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .pressable(pressedScale = 0.98f, onClick = onToggle)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BasicText(label, style = Aero.Body, modifier = Modifier.weight(1f))
+        Canvas(Modifier.size(width = 46.dp, height = 26.dp)) {
+            drawRoundRect(track, cornerRadius = CornerRadius(size.height / 2f))
+            val radius = size.height / 2f - 3.dp.toPx()
+            val centerX = size.height / 2f + (size.width - size.height) * knob
+            drawCircle(
+                Brush.verticalGradient(listOf(Color.White, Color(0xFFD5E2F2))),
+                radius = radius,
+                center = Offset(centerX, size.height / 2f),
+            )
+        }
+    }
+}

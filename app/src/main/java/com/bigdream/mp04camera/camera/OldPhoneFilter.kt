@@ -21,8 +21,14 @@ class OldPhoneFilter {
     private var prevWidth = 0
     private var prevHeight = 0
     private var seed = 0x2F6E2B1
+    private val rgb = FloatArray(3)
 
-    fun apply(src: Bitmap, quality: ImageQuality, kartel: Boolean = false): Bitmap {
+    fun apply(
+        src: Bitmap,
+        quality: ImageQuality,
+        kartel: Boolean = false,
+        style: ColorStyle = ColorStyle.NATURAL,
+    ): Bitmap {
         val w = src.width
         val h = src.height
         val count = w * h
@@ -58,7 +64,8 @@ class OldPhoneFilter {
                 val r = luma + cr[i]
                 val b = luma + cb[i]
                 val g = (luma - 0.299f * r - 0.114f * b) / 0.587f
-                out[i] = if (kartel) packPosterized(r, g, b, row, col) else pack(r, g, b)
+                style.transform(r, g, b, rgb)
+                out[i] = if (kartel) packPosterized(rgb[0], rgb[1], rgb[2], row, col) else pack(rgb[0], rgb[1], rgb[2])
             }
         }
         if (kartel) addHotPixels(count)

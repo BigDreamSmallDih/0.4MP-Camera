@@ -58,6 +58,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,6 +76,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -83,11 +85,18 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.bigdream.mp04camera.audio.AudioMode
 import com.bigdream.mp04camera.camera.CameraEngine
+import com.bigdream.mp04camera.camera.CameraSounds
+import com.bigdream.mp04camera.camera.ColorStyle
+import com.bigdream.mp04camera.camera.SettingsStore
+import com.bigdream.mp04camera.camera.TIMER_CHOICES
 import com.bigdream.mp04camera.camera.CaptureMode
 import com.bigdream.mp04camera.camera.CaptureSettings
 import com.bigdream.mp04camera.camera.ImageQuality
 import com.bigdream.mp04camera.camera.ImageResolution
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+private const val START_SOUND_MILLIS = 450L
 
 @Composable
 fun CameraScreen(
@@ -100,9 +109,14 @@ fun CameraScreen(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val view = LocalView.current
-    val engine = remember { CameraEngine(context) }
+    val scope = rememberCoroutineScope()
+    val store = remember { SettingsStore(context) }
+    val sounds = remember { CameraSounds() }
+    val engine = remember { CameraEngine(context).also { it.settings = store.load() } }
 
-    var settings by remember { mutableStateOf(CaptureSettings()) }
+    var settings by remember { mutableStateOf(engine.settings) }
+    var countdown by remember { mutableIntStateOf(0) }
+    var timerRunning by remember { mutableStateOf(false) }
     var mode by remember { mutableStateOf(CaptureMode.PHOTO) }
     var showOptions by remember { mutableStateOf(false) }
     var shutterCount by remember { mutableIntStateOf(0) }
@@ -123,9 +137,11 @@ fun CameraScreen(
     fun update(new: CaptureSettings) {
         settings = new
         engine.settings = new
+        store.save(new)
     }
 
     fun finishRecording() = engine.stopRecording { error ->
+        if (settings.sounds) sounds.recordingStopped()
         if (error == null) toast("Video saved") else toastLong("Recording failed: $error")
     }
 
@@ -138,6 +154,7 @@ fun CameraScreen(
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
             engine.stop()
+            sounds.release()
         }
     }
 
@@ -183,18 +200,30 @@ fun CameraScreen(
         engine.startRecording()?.let { toastLong("Cannot start recording: $it") }
     }
 
+    // The start beep plays first so the microphone does not record it.
+    fun startRecordingWithSound() {
+        scope.launch {
+            if (settings.sounds) {
+                sounds.recordingStarted()
+                delay(START_SOUND_MILLIS)
+            }
+            beginRecording()
+        }
+    }
+
     val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (!granted) {
             update(settings.copy(audio = AudioMode.OFF))
             toast("Recording without sound")
         }
-        beginRecording()
+        startRecordingWithSound()
     }
 
-    fun onCenterKey() {
+    fun performAction() {
         when {
             mode == CaptureMode.PHOTO -> {
                 shutterCount++
+                if (settings.sounds) sounds.shutter()
                 engine.capture { saved -> toast(if (saved) "Image saved" else "Save failed") }
             }
             recording -> finishRecording()
@@ -204,14 +233,43 @@ fun CameraScreen(
                 if (settings.audio != AudioMode.OFF && !micGranted) {
                     micPermission.launch(Manifest.permission.RECORD_AUDIO)
                 } else {
-                    beginRecording()
+                    startRecordingWithSound()
                 }
             }
         }
     }
 
+    fun onCenterKey() {
+        when {
+            countdown > 0 -> {
+                timerRunning = false
+                countdown = 0
+            }
+            recording -> performAction()
+            settings.timerSeconds > 0 -> {
+                countdown = settings.timerSeconds
+                timerRunning = true
+            }
+            else -> performAction()
+        }
+    }
+
+    LaunchedEffect(timerRunning) {
+        if (!timerRunning) return@LaunchedEffect
+        var left = settings.timerSeconds
+        while (left > 0) {
+            countdown = left
+            delay(1000)
+            left--
+        }
+        countdown = 0
+        timerRunning = false
+        performAction()
+    }
+
     val centerLabel = when {
         showOptions -> "Done"
+        countdown > 0 -> "Cancel"
         mode == CaptureMode.PHOTO -> "Capture"
         recording -> "Stop"
         else -> "Record"
@@ -260,8 +318,12 @@ fun CameraScreen(
                             RecPill(elapsed)
                         } else {
                             GlassChip(
-                                "${settings.resolution.label}  ${settings.quality.label}" +
-                                    if (settings.kartel) "  KARTEL" else "",
+                                buildList {
+                                    add(settings.resolution.label)
+                                    add(settings.quality.label)
+                                    if (settings.kartel) add("KARTEL")
+                                    if (settings.timerSeconds > 0) add("${settings.timerSeconds}s")
+                                }.joinToString("  "),
                             )
                         }
                     }
@@ -304,6 +366,19 @@ fun CameraScreen(
                         GlassChip("Pinch to zoom  -  Double-tap to flip", Modifier.padding(bottom = 8.dp))
                     }
                     ModeTabs(mode, enabled = !recording, onSelect = { mode = it })
+                }
+
+                AnimatedContent(
+                    targetState = countdown,
+                    transitionSpec = {
+                        (fadeIn(tween(150)) + scaleIn(tween(250), initialScale = 1.6f)) togetherWith fadeOut(tween(250))
+                    },
+                    modifier = Modifier.align(Alignment.Center),
+                    label = "countdown",
+                ) { number ->
+                    if (number > 0) {
+                        BasicText("$number", style = HudText.copy(fontSize = 120.sp, fontWeight = FontWeight.Bold))
+                    }
                 }
 
                 Box(
@@ -502,9 +577,22 @@ private fun OptionsSheet(
             ImageQuality.entries.forEach {
                 SelectableRow(it.label, it == settings.quality) { onChange(settings.copy(quality = it)) }
             }
+            SectionHeader("Color")
+            ColorStyle.entries.forEach {
+                SelectableRow(it.label, it == settings.colorStyle) { onChange(settings.copy(colorStyle = it)) }
+            }
             SectionHeader("Graphics")
             SelectableRow("Standard", !settings.kartel) { onChange(settings.copy(kartel = false)) }
             SelectableRow("Kartel (super ugly)", settings.kartel) { onChange(settings.copy(kartel = true)) }
+            SectionHeader("Extras")
+            ToggleRow("Date stamp", settings.dateStamp) { onChange(settings.copy(dateStamp = !settings.dateStamp)) }
+            ToggleRow("Camera sounds", settings.sounds) { onChange(settings.copy(sounds = !settings.sounds)) }
+            SectionHeader("Self-timer")
+            TIMER_CHOICES.forEach {
+                SelectableRow(if (it == 0) "Off" else "$it seconds", it == settings.timerSeconds) {
+                    onChange(settings.copy(timerSeconds = it))
+                }
+            }
             SectionHeader("Video audio")
             AudioMode.entries.forEach {
                 SelectableRow(it.label, it == settings.audio) { onChange(settings.copy(audio = it)) }

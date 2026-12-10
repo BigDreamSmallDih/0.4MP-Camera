@@ -34,7 +34,13 @@ data class CaptureSettings(
     val quality: ImageQuality = ImageQuality.BASIC,
     val audio: AudioMode = AudioMode.MIC,
     val kartel: Boolean = false,
+    val colorStyle: ColorStyle = ColorStyle.NATURAL,
+    val dateStamp: Boolean = false,
+    val timerSeconds: Int = 0,
+    val sounds: Boolean = true,
 )
+
+val TIMER_CHOICES = listOf(0, 3, 10)
 
 private const val MIN_ENCODE_WIDTH = 240
 
