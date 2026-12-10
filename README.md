@@ -18,6 +18,8 @@ Kamera Android yang meniru foto dan video ponsel era 2000-an, terinspirasi 0.3MP
 - Zoom dengan cubit, ketuk dua kali untuk ganti kamera depan dan belakang, tombol senter
 - Grafik Kartel: mode yang sengaja dibuat super jelek (mozaik balok, warna 5 tingkat dengan dither, grain tebal, bayangan sisa gerakan, noda blok, titik mati, sekitar 7 fps). Nyalakan dari tombol piksel di pojok kanan atas atau dari Options
 - Video 120x160 diperbesar 2x tanpa penghalusan sebelum di-encode, karena banyak encoder H.264 menolak ukuran sekecil itu
+- Tombol Share di viewer gallery untuk foto dan video
+- Cek update otomatis dari GitHub Releases saat app dibuka, dan manual lewat Options. APK diunduh lewat pengunduh sistem
 - Transisi layar yang halus, gelembung Aero, tombol kaca, dan ikon aplikasi baru
 
 ## Build
@@ -30,3 +32,18 @@ gradle wrapper --gradle-version 8.9
 ```
 
 Butuh JDK 17 dan Android SDK 35. Android minimum 10 (API 29).
+
+## Rilis dan update
+
+App mengecek rilis terbaru di GitHub setiap dibuka dan menawarkan unduhan kalau versinya lebih tinggi.
+
+Untuk menerbitkan versi baru, push tag berawalan `v`:
+
+```
+git tag v0.3.0
+git push origin v0.3.0
+```
+
+Workflow lalu membangun APK dengan versi dari tag dan membuat GitHub Release berisi APK-nya.
+
+Semua build memakai satu keystore bersama (`app/shared-debug.keystore`, sandi `android`) supaya update bisa dipasang menimpa versi lama. Kunci ini ada di repo publik, jadi anggap ini setara kunci debug, bukan tanda tangan rilis yang aman. Kalau kelak app dipublikasikan serius, pindahkan kunci ke GitHub Secrets.

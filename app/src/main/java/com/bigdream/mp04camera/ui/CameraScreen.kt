@@ -90,7 +90,13 @@ import com.bigdream.mp04camera.camera.ImageResolution
 import kotlinx.coroutines.delay
 
 @Composable
-fun CameraScreen(onGallery: () -> Unit, onRecorder: () -> Unit, onExit: () -> Unit) {
+fun CameraScreen(
+    appVersion: String,
+    onGallery: () -> Unit,
+    onRecorder: () -> Unit,
+    onCheckUpdate: () -> Unit,
+    onExit: () -> Unit,
+) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val view = LocalView.current
@@ -315,6 +321,8 @@ fun CameraScreen(onGallery: () -> Unit, onRecorder: () -> Unit, onExit: () -> Un
                         showOptions = false
                         onRecorder()
                     },
+                    appVersion = appVersion,
+                    onCheckUpdate = onCheckUpdate,
                     onExit = onExit,
                 )
             }
@@ -455,6 +463,8 @@ private fun OptionsOverlay(
     settings: CaptureSettings,
     onChange: (CaptureSettings) -> Unit,
     onRecorder: () -> Unit,
+    appVersion: String,
+    onCheckUpdate: () -> Unit,
     onExit: () -> Unit,
 ) {
     AnimatedVisibility(
@@ -463,7 +473,7 @@ private fun OptionsOverlay(
         exit = slideOutVertically(tween(260, easing = FastOutSlowInEasing)) { it } + fadeOut(tween(200)),
         modifier = Modifier.fillMaxSize(),
     ) {
-        OptionsSheet(settings, onChange, onRecorder, onExit)
+        OptionsSheet(settings, onChange, onRecorder, appVersion, onCheckUpdate, onExit)
     }
 }
 
@@ -472,6 +482,8 @@ private fun OptionsSheet(
     settings: CaptureSettings,
     onChange: (CaptureSettings) -> Unit,
     onRecorder: () -> Unit,
+    appVersion: String,
+    onCheckUpdate: () -> Unit,
     onExit: () -> Unit,
 ) {
     Box(Modifier.fillMaxSize().aeroBackground()) {
@@ -499,6 +511,7 @@ private fun OptionsSheet(
             }
             SectionHeader("More")
             MenuRow("Screen recorder", onRecorder)
+            MenuRow("Check for updates  (v$appVersion)", onCheckUpdate)
             MenuRow("Exit", onExit)
         }
     }

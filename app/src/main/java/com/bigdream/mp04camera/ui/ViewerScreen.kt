@@ -1,6 +1,10 @@
 package com.bigdream.mp04camera.ui
 
+import android.content.ClipData
+import android.content.Context
+import android.content.Intent
 import android.graphics.BitmapFactory
+import android.widget.Toast
 import android.widget.MediaController
 import android.widget.VideoView
 import androidx.compose.foundation.Image
@@ -36,13 +40,25 @@ fun ViewerScreen(item: MediaItem, onDeleted: () -> Unit, onBack: () -> Unit) {
                 if (item.isVideo) VideoPlayer(item) else PhotoView(item)
             }
             SoftKeyBar(
-                left = "Delete", center = "", right = "Back",
+                left = "Delete", center = "Share", right = "Back",
                 onLeft = { if (MediaLibrary.delete(context, item)) onDeleted() },
-                onCenter = {},
+                onCenter = { share(context, item) },
                 onRight = onBack,
             )
         }
     }
+}
+
+private fun share(context: Context, item: MediaItem) {
+    val type = context.contentResolver.getType(item.uri) ?: if (item.isVideo) "video/mp4" else "image/jpeg"
+    val send = Intent(Intent.ACTION_SEND).apply {
+        this.type = type
+        putExtra(Intent.EXTRA_STREAM, item.uri)
+        clipData = ClipData.newRawUri("", item.uri)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    runCatching { context.startActivity(Intent.createChooser(send, "Share")) }
+        .onFailure { Toast.makeText(context, "Nothing to share with", Toast.LENGTH_SHORT).show() }
 }
 
 @Composable

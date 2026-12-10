@@ -12,12 +12,26 @@ android {
         applicationId = "com.bigdream.mp04camera"
         minSdk = 29
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = (project.findProperty("versionCodeOverride") as String?)?.toIntOrNull() ?: 1
+        versionName = (project.findProperty("versionNameOverride") as String?) ?: "0.2.0"
+    }
+
+    // One fixed key for every build, otherwise Android refuses to install an update over an older APK.
+    signingConfigs {
+        create("shared") {
+            storeFile = file("shared-debug.keystore")
+            storePassword = "android"
+            keyAlias = "shared"
+            keyPassword = "android"
+        }
     }
 
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("shared")
+        }
         release {
+            signingConfig = signingConfigs.getByName("shared")
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
@@ -51,4 +65,5 @@ dependencies {
     implementation("androidx.camera:camera-lifecycle:$camerax")
 
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
 }

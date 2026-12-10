@@ -6,11 +6,13 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -18,6 +20,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
@@ -124,6 +127,29 @@ val TorchIcon: DrawScope.(Color) -> Unit = { color ->
         close()
     }
     drawPath(bolt, color)
+}
+
+/** Pill button with the glossy Aero gradient; [primary] uses the blue accent. */
+@Composable
+fun AeroButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, primary: Boolean = false) {
+    val shape = RoundedCornerShape(50)
+    val top = if (primary) Color(0xFF8CCBFF) else Color(0xFFF4F8FD)
+    val bottom = if (primary) Color(0xFF2D7AD6) else Color(0xFFB7CDE8)
+    Box(
+        modifier
+            .height(44.dp)
+            .pressable(onClick = onClick)
+            .clip(shape)
+            .background(Brush.verticalGradient(listOf(top, bottom)))
+            .border(1.5.dp, Color.White.copy(alpha = 0.9f), shape),
+        contentAlignment = Alignment.Center,
+    ) {
+        BasicText(
+            text,
+            style = Aero.SoftKey.copy(fontSize = 20.sp, color = if (primary) Color.White else Aero.Ink),
+            modifier = Modifier.padding(horizontal = 22.dp),
+        )
+    }
 }
 
 val PixelIcon: DrawScope.(Color) -> Unit = { color ->
